@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VidGrab - YouTube Downloader</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff3366;
+            --primary-dark: #cc0033;
+            --secondary: #00ccff;
+            --dark: #0a0e27;
+            --dark-card: #151932;
+            --dark-lighter: #1e2340;
+            --text: #e8ecff;
+            --text-dim: #8892b8;
+            --success: #00ff88;
+            --warning: #ffaa00;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--dark);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(255, 51, 102, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 204, 255, 0.15) 0%, transparent 50%);
+            animation: bgShift 20s ease infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes bgShift {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-5%, 5%) rotate(5deg); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: slideDown 0.8s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 4rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 40px rgba(255, 51, 102, 0.3);
+        }
+
+        .tagline {
+            color: var(--text-dim);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .warning-banner {
+            background: rgba(255, 170, 0, 0.1);
+            border: 2px solid rgba(255, 170, 0, 0.3);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideUp 0.8s ease 0.2s backwards;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .warning-icon {
+            font-size: 1.5rem;
+        }
+
+        .warning-text {
+            font-size: 0.9rem;
+            color: var(--warning);
+            flex: 1;
+        }
+
+        .main-card {
+            background: var(--dark-card);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            animation: slideUp 0.8s ease 0.4s backwards;
+        }
+
+        .input-group {
+            margin-bottom: 2rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            gap: 1rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 1.2rem 1.5rem;
+            background: var(--dark-lighter);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(255, 51, 102, 0.1);
+        }
+
+        input[type="text"]::placeholder {
+            color: var(--text-dim);
+        }
+
+        .btn {
+            padding: 1.2rem 2.5rem;
+            border: none;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'DM Sans', sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 16px rgba(255, 51, 102, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 51, 102, 0.6);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .video-preview {
+            display: none;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .video-preview.active {
+            display: block;
+        }
+
+        .preview-content {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .thumbnail-wrapper {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .thumbnail-wrapper img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .duration-badge {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .video-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .video-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+        }
+
+        .video-meta {
+            display: flex;
+            gap: 1.5rem;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .channel-name {
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        .download-options {
+            margin-top: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .format-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .platform-tabs {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .platform-tab {
+            flex: 1;
+            max-width: 200px;
+            text-align: center;
+        }
+
+        .tab {
+            padding: 0.8rem 1.5rem;
+            background: var(--dark-lighter);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .tab:hover {
+            border-color: rgba(255, 51, 102, 0.3);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, rgba(255, 51, 102, 0.2), rgba(0, 204, 255, 0.2));
+            border-color: var(--primary);
+        }
+
+        .quality-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .quality-option {
+            padding: 1.2rem;
+            background: var(--dark-lighter);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .quality-option:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .quality-label {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .quality-details {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        .download-btn-wrapper {
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .btn-download {
+            padding: 1.5rem 3rem;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, var(--success), #00cc66);
+            color: var(--dark);
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 255, 136, 0.4);
+        }
+
+        .progress-container {
+            display: none;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--dark-lighter);
+            border-radius: 16px;
+        }
+
+        .progress-container.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar-bg {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 51, 102, 0.5);
+        }
+
+        .error-message {
+            display: none;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 51, 102, 0.1);
+            border: 2px solid rgba(255, 51, 102, 0.3);
+            border-radius: 12px;
+            color: var(--primary);
+            margin-top: 1rem;
+        }
+
+        .error-message.active {
+            display: block;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 4rem;
+            padding: 2rem;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 3rem;
+            }
+
+            .preview-content {
+                grid-template-columns: 1fr;
+            }
+
+            .quality-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .input-wrapper {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">VIDGRAB</h1>
+            <p class="tagline">Download videos from YouTube & Pinterest with style</p>
+        </header>
+
+        <div class="warning-banner">
+            <span class="warning-icon">⚠️</span>
+            <div class="warning-text">
+                <strong>Legal Notice:</strong> Only download videos you have permission to use. Respect copyright laws and YouTube's Terms of Service. Use responsibly for personal, educational, or authorized content only.
+            </div>
+        </div>
+
+        <div class="main-card">
+            <div class="platform-tabs" style="margin-bottom: 2rem;">
+                <div class="tab platform-tab active" onclick="selectPlatform('youtube')">
+                    📺 YouTube
+                </div>
+                <div class="tab platform-tab" onclick="selectPlatform('pinterest')">
+                    📌 Pinterest
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="videoUrl" 
+                        placeholder="Paste YouTube URL here (e.g., https://www.youtube.com/watch?v=...)"
+                    >
+                    <button class="btn btn-primary" id="fetchBtn" onclick="fetchVideoInfo()">
+                        <span>Fetch Video</span>
+                    </button>
+                </div>
+                <div class="error-message" id="errorMessage"></div>
+            </div>
+
+            <div class="video-preview" id="videoPreview">
+                <div class="preview-content">
+                    <div class="thumbnail-wrapper">
+                        <img id="thumbnail" src="" alt="Video thumbnail">
+                        <span class="duration-badge" id="duration">--:--</span>
+                    </div>
+                    <div class="video-info">
+                        <h2 class="video-title" id="videoTitle">Video Title</h2>
+                        <div class="video-meta">
+                            <div class="meta-item">
+                                <span>👤</span>
+                                <span class="channel-name" id="channelName">Channel Name</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>👁️</span>
+                                <span id="viewCount">0 views</span>
+                            </div>
+                            <div class="meta-item">
+                                <span>📅</span>
+                                <span id="uploadDate">Upload date</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="download-options">
+                    <h3 class="section-title">📥 Choose Download Format</h3>
+                    
+                    <div class="format-tabs">
+                        <div class="tab active" onclick="selectFormat('video')">
+                            🎬 Video
+                        </div>
+                        <div class="tab" onclick="selectFormat('audio')">
+                            🎵 Audio Only
+                        </div>
+                    </div>
+
+                    <div id="videoOptions" class="quality-grid">
+                        <div class="quality-option" onclick="selectQuality('1080p')">
+                            <div class="quality-label">1080p</div>
+                            <div class="quality-details">Full HD • MP4</div>
+                        </div>
+                        <div class="quality-option" onclick="selectQuality('720p')">
+                            <div class="quality-label">720p</div>
+                            <div class="quality-details">HD • MP4</div>
+                        </div>
+                        <div class="quality-option" onclick="selectQuality('480p')">
+                            <div class="quality-label">480p</div>
+                            <div class="quality-details">SD • MP4</div>
+                        </div>
+                        <div class="quality-option" onclick="selectQuality('360p')">
+                            <div class="quality-label">360p</div>
+                            <div class="quality-details">Low • MP4</div>
+                        </div>
+                    </div>
+
+                    <div id="audioOptions" class="quality-grid" style="display: none;">
+                        <div class="quality-option" onclick="selectQuality('320kbps')">
+                            <div class="quality-label">320 kbps</div>
+                            <div class="quality-details">High Quality • MP3</div>
+                        </div>
+                        <div class="quality-option" onclick="selectQuality('256kbps')">
+                            <div class="quality-label">256 kbps</div>
+                            <div class="quality-details">Good Quality • MP3</div>
+                        </div>
+                        <div class="quality-option" onclick="selectQuality('128kbps')">
+                            <div class="quality-label">128 kbps</div>
+                            <div class="quality-details">Standard • MP3</div>
+                        </div>
+                    </div>
+
+                    <div id="pinterestOptions" class="quality-grid" style="display: none;">
+                        <div class="quality-option" onclick="selectQuality('original')">
+                            <div class="quality-label">Original</div>
+                            <div class="quality-details">Best Quality • MP4/GIF</div>
+                        </div>
+                        <div class="quality-option" onclick="selectQuality('hd')">
+                            <div class="quality-label">HD</div>
+                            <div class="quality-details">High Definition • MP4</div>
+                        </div>
+                        <div class="quality-option" onclick="selectQuality('sd')">
+                            <div class="quality-label">SD</div>
+                            <div class="quality-details">Standard • MP4</div>
+                        </div>
+                    </div>
+
+                    <div class="download-btn-wrapper">
+                        <button class="btn btn-download" onclick="startDownload()">
+                            <span>⬇️ Download Now</span>
+                        </button>
+                    </div>
+
+                    <div class="progress-container" id="progressContainer">
+                        <div class="progress-info">
+                            <span id="progressText">Preparing download...</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="progressBar"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Made with ❤️ for educational purposes • Always respect copyright and creators' rights</p>
+        </footer>
+    </div>
+
+    <script>
+        let selectedFormat = 'video';
+        let selectedQuality = '720p';
+        let currentVideoData = null;
+        let currentPlatform = 'youtube';
+
+        function selectPlatform(platform) {
+            currentPlatform = platform;
+            
+            // Update active tab
+            document.querySelectorAll('.platform-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update placeholder and reset
+            const urlInput = document.getElementById('videoUrl');
+            const videoPreview = document.getElementById('videoPreview');
+            
+            videoPreview.classList.remove('active');
+            
+            if (platform === 'youtube') {
+                urlInput.placeholder = 'Paste YouTube URL here (e.g., https://www.youtube.com/watch?v=...)';
+            } else if (platform === 'pinterest') {
+                urlInput.placeholder = 'Paste Pinterest video URL here (e.g., https://www.pinterest.com/pin/...)';
+            }
+            
+            urlInput.value = '';
+        }
+
+        function selectFormat(format) {
+            selectedFormat = format;
+            
+            // Update active tab
+            document.querySelectorAll('.tab:not(.platform-tab)').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Show/hide options based on platform
+            if (currentPlatform === 'youtube') {
+                if (format === 'video') {
+                    document.getElementById('videoOptions').style.display = 'grid';
+                    document.getElementById('audioOptions').style.display = 'none';
+                    document.getElementById('pinterestOptions').style.display = 'none';
+                    selectedQuality = '720p';
+                } else {
+                    document.getElementById('videoOptions').style.display = 'none';
+                    document.getElementById('audioOptions').style.display = 'grid';
+                    document.getElementById('pinterestOptions').style.display = 'none';
+                    selectedQuality = '320kbps';
+                }
+            } else if (currentPlatform === 'pinterest') {
+                // Pinterest only has video option
+                document.getElementById('videoOptions').style.display = 'none';
+                document.getElementById('audioOptions').style.display = 'none';
+                document.getElementById('pinterestOptions').style.display = 'grid';
+                selectedQuality = 'original';
+            }
+        }
+
+        function selectQuality(quality) {
+            selectedQuality = quality;
+            
+            // Visual feedback
+            const parent = event.target.closest('.quality-grid');
+            parent.querySelectorAll('.quality-option').forEach(opt => {
+                opt.style.borderColor = 'transparent';
+            });
+            event.target.closest('.quality-option').style.borderColor = 'var(--primary)';
+        }
+
+        function extractVideoId(url) {
+            const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[7].length === 11) ? match[7] : null;
+        }
+
+        function extractPinterestId(url) {
+            const regExp = /pinterest\.com\/pin\/(\d+)/;
+            const match = url.match(regExp);
+            return match ? match[1] : null;
+        }
+
+        async function fetchVideoInfo() {
+            const urlInput = document.getElementById('videoUrl');
+            const url = urlInput.value.trim();
+            const errorMsg = document.getElementById('errorMessage');
+            const fetchBtn = document.getElementById('fetchBtn');
+            
+            errorMsg.classList.remove('active');
+            
+            if (!url) {
+                showError(`Please enter a ${currentPlatform === 'youtube' ? 'YouTube' : 'Pinterest'} URL`);
+                return;
+            }
+            
+            let contentId;
+            if (currentPlatform === 'youtube') {
+                contentId = extractVideoId(url);
+                if (!contentId) {
+                    showError('Invalid YouTube URL. Please enter a valid video link.');
+                    return;
+                }
+            } else if (currentPlatform === 'pinterest') {
+                contentId = extractPinterestId(url);
+                if (!contentId) {
+                    showError('Invalid Pinterest URL. Please enter a valid pin link.');
+                    return;
+                }
+            }
+            
+            // Disable button and show loading
+            fetchBtn.disabled = true;
+            fetchBtn.querySelector('span').textContent = 'Fetching...';
+            
+            try {
+                await simulateApiCall();
+                
+                if (currentPlatform === 'youtube') {
+                    currentVideoData = {
+                        title: 'Amazing Video Title - Sample Demo',
+                        channel: 'Demo Channel',
+                        views: '1,234,567',
+                        uploadDate: 'Jan 15, 2024',
+                        duration: '10:45',
+                        thumbnail: `https://img.youtube.com/vi/${contentId}/maxresdefault.jpg`
+                    };
+                } else if (currentPlatform === 'pinterest') {
+                    currentVideoData = {
+                        title: 'Beautiful Pinterest Video - Sample Demo',
+                        channel: 'Pinterest User',
+                        views: '45,678',
+                        uploadDate: 'Feb 1, 2024',
+                        duration: '0:15',
+                        thumbnail: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="320" height="180"%3E%3Crect fill="%23E60023" width="320" height="180"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" dy=".3em" fill="white" font-size="20" font-family="sans-serif"%3EPinterest Video%3C/text%3E%3C/svg%3E'
+                    };
+                    
+                    // Update format tabs for Pinterest (no audio option)
+                    const formatTabs = document.querySelector('.format-tabs');
+                    formatTabs.innerHTML = `
+                        <div class="tab active" onclick="selectFormat('video')">
+                            🎬 Video
+                        </div>
+                    `;
+                    
+                    // Show Pinterest options
+                    document.getElementById('videoOptions').style.display = 'none';
+                    document.getElementById('audioOptions').style.display = 'none';
+                    document.getElementById('pinterestOptions').style.display = 'grid';
+                    selectedQuality = 'original';
+                }
+                
+                // Update UI with video info
+                document.getElementById('thumbnail').src = currentVideoData.thumbnail;
+                document.getElementById('videoTitle').textContent = currentVideoData.title;
+                document.getElementById('channelName').textContent = currentVideoData.channel;
+                document.getElementById('viewCount').textContent = currentVideoData.views + ' views';
+                document.getElementById('uploadDate').textContent = currentVideoData.uploadDate;
+                document.getElementById('duration').textContent = currentVideoData.duration;
+                
+                // Show preview
+                document.getElementById('videoPreview').classList.add('active');
+                
+            } catch (error) {
+                showError('Failed to fetch video information. This is a demo - you would need a backend API in production.');
+            } finally {
+                fetchBtn.disabled = false;
+                fetchBtn.querySelector('span').textContent = 'Fetch Video';
+            }
+        }
+
+        function simulateApiCall() {
+            return new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+        function showError(message) {
+            const errorMsg = document.getElementById('errorMessage');
+            errorMsg.textContent = message;
+            errorMsg.classList.add('active');
+        }
+
+        async function startDownload() {
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            const progressPercent = document.getElementById('progressPercent');
+            
+            // Show progress
+            progressContainer.classList.add('active');
+            
+            // Simulate download progress
+            const stages = [
+                { percent: 20, text: `Fetching ${currentPlatform} data...` },
+                { percent: 40, text: 'Processing format...' },
+                { percent: 60, text: 'Preparing download...' },
+                { percent: 80, text: 'Almost ready...' },
+                { percent: 100, text: 'Complete!' }
+            ];
+            
+            for (let stage of stages) {
+                await new Promise(resolve => setTimeout(resolve, 800));
+                progressBar.style.width = stage.percent + '%';
+                progressPercent.textContent = stage.percent + '%';
+                progressText.textContent = stage.text;
+            }
+            
+            // Show completion message
+            setTimeout(() => {
+                const platformInfo = currentPlatform === 'youtube' 
+                    ? 'YouTube video' 
+                    : 'Pinterest video/GIF';
+                alert(`Demo Mode: In production, this would download the ${platformInfo} in ${selectedQuality} quality.\n\nTo implement actual downloading, you need:\n1. A backend server\n2. ${currentPlatform === 'youtube' ? 'YouTube API or yt-dlp' : 'Pinterest scraping API'}\n3. Video processing library\n4. Proper error handling and rate limiting`);
+                progressContainer.classList.remove('active');
+                progressBar.style.width = '0%';
+            }, 1000);
+        }
+
+        // Enter key support
+        document.getElementById('videoUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                fetchVideoInfo();
+            }
+        });
+    </script>
+</body>
+</html>
